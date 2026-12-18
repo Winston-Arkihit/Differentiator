@@ -4,7 +4,6 @@
 #include <errno.h>
 #include <stdlib.h>
 
-// All parsing functions share the same input string and position
 typedef struct Parser {
     const char *expression_text;
     size_t position; // Index of the next character to read, starting at zero
@@ -21,7 +20,6 @@ static void SkipSpaces(Parser *parser) {
 
 static Node *ParseNumber(Parser *parser) {
     const char *number_start = parser->expression_text + parser->position;
-    // strtod sets number_end to the first character after the number
     char *number_end = NULL;
     // Clear any previous error before checking whether the number fits in a double
     errno = 0;
@@ -29,13 +27,11 @@ static Node *ParseNumber(Parser *parser) {
     if (number_end == number_start || errno == ERANGE) {
         return NULL;
     }
-    // Reject hexadecimal numbers such as 0x10 even though strtod accepts them
     if (number_start[0] == '0' && (number_start[1] == 'x' || number_start[1] == 'X')) {
         parser->position++;
         return NULL;
     }
 
-    // The distance between these pointers is the number of characters read
     parser->position += (size_t)(number_end - number_start);
     Node *number_node = Num(number);
     if (number_node == NULL) {
@@ -44,14 +40,13 @@ static Node *ParseNumber(Parser *parser) {
     return number_node;
 }
 
-// Read a number, variable or parenthesized expression with an optional sign
 static Node *ParseFactor(Parser *parser) {
     SkipSpaces(parser);
     char current_symbol = parser->expression_text[parser->position];
 
     if (current_symbol == '+' || current_symbol == '-') {
         parser->position++;
-        // The sign applies to the whole next factor, as in -(x + 1)
+        // The sign applies to the whole next factor, as  -(x + 1)
         Node *operand = ParseFactor(parser);
         if (operand == NULL || current_symbol == '+') {
             return operand;
@@ -62,7 +57,7 @@ static Node *ParseFactor(Parser *parser) {
             return operand;
         }
 
-        // Represent -x as 0 - x because every operation needs two operands
+        // Represent -x as 0 - x
         Node *negative_expression = Sub(Num(0), operand);
         if (negative_expression == NULL) {
             parser->position = (size_t)-1;
